@@ -1,9 +1,11 @@
 name: Update catalog prices
-# Every 6 hours: read each priceRules entry in catalog.json from the operator's page, rewrite the
-# catalog when a price changed, and commit. Phones fetch the new catalog and alert watched passes.
+# Reads each priceRules entry in catalog.json from the operator's page, rewrites the catalog when a
+# price changed, and commits. Phones fetch the new catalog and alert watched passes.
+# The 6-hourly schedule was switched off on 23 Dec 2026 (Ross): 41 of 55 runs failed at the commit step.
+# Run it by hand from the Actions tab until the commit step is fixed, then restore:
+#   schedule:
+#     - cron: "17 */6 * * *"
 on:
-  schedule:
-    - cron: "17 */6 * * *"
   workflow_dispatch:
 permissions:
   contents: write
