@@ -1,12 +1,19 @@
 name: Update catalog prices
-# Reads each priceRules entry in catalog.json from the operator's page, rewrites the catalog when a
-# price changed, and commits. Phones fetch the new catalog and alert watched passes.
-# The 6-hourly schedule was switched off on 23 Dec 2026 (Ross): 41 of 55 runs failed at the commit step.
-# Run it by hand from the Actions tab until the commit step is fixed, then restore:
-#   schedule:
-#     - cron: "17 */6 * * *"
+# Every 6 hours: read each priceRules entry in catalog.json from the operator's page, rewrite the
+# catalog when a price changed, and commit. Phones fetch the new catalog and alert watched passes.
+# History: 24 Nov to 23 Dec 2026 every run that found a change failed at the commit step, because git
+# in the swift container refuses a checkout owned by another user ("dubious ownership"). The commit step
+# now marks the workspace safe first. A manual run with verify_commit writes tools/last-run.txt and
+# commits it, which proves the commit path on a day with no price change.
 on:
+  schedule:
+    - cron: "17 */6 * * *"
   workflow_dispatch:
+    inputs:
+      verify_commit:
+        description: "Also commit tools/last-run.txt to prove the commit step works"
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -25,10 +32,18 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           if [ "$code" != "0" ] && [ "$code" != "3" ]; then exit "$code"; fi
       - name: Commit when prices changed
-        if: steps.run.outputs.code == '3'
+        if: steps.run.outputs.code == '3' || github.event.inputs.verify_commit == 'true'
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config user.name "passdrop-updater"
           git config user.email "rostukkybik-creator@users.noreply.github.com"
+          if [ "${{ github.event.inputs.verify_commit }}" = "true" ]; then
+            date -u +"%Y-%m-%dT%H:%M:%SZ verify_commit run ${{ github.run_number }}" > tools/last-run.txt
+            git add tools/last-run.txt
+          fi
           git add catalog.json
-          git commit -m "Catalog: observed price change $(date -u +%Y-%m-%d)" -m "$(grep CHANGED update.log)"
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          msg="Catalog: observed price change $(date -u +%Y-%m-%d)"
+          [ "${{ github.event.inputs.verify_commit }}" = "true" ] && [ "${{ steps.run.outputs.code }}" != "3" ] && msg="Updater: commit-step check $(date -u +%Y-%m-%d)"
+          git commit -m "$msg" -m "$(grep CHANGED update.log || echo 'no price change')"
           git push
