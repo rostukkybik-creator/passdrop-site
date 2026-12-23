@@ -795,7 +795,15 @@
           "priceCents" : 144900,
           "sourceURL" : "https:\/\/www.ikonpass.com\/en\/shop-passes\/ikon-pass",
           "validFrom" : "2026-11-24",
+          "validUntil" : "2026-12-22",
           "verifiedOn" : "2026-11-24"
+        },
+        {
+          "label" : "Observed price",
+          "priceCents" : 152900,
+          "sourceURL" : "https:\/\/www.ikonpass.com\/en\/shop-passes\/ikon-pass",
+          "validFrom" : "2026-12-23",
+          "verifiedOn" : "2026-12-23"
         }
       ],
       "timeZone" : "America\/Denver"
@@ -1082,6 +1090,6 @@
   "tickets" : [
 
   ],
-  "updatedAt" : "2026-11-24",
-  "version" : 7
+  "updatedAt" : "2026-12-23",
+  "version" : 8
 }
